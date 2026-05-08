@@ -4,11 +4,19 @@ import { motion } from "framer-motion";
 import { useLang } from "@/lib/i18n";
 import { packages } from "@/lib/packages";
 import { PackageCard } from "@/components/PackageCard";
+import { InfiniteSlider } from "@/components/ui/infinite-slider";
+import { ProgressiveBlur } from "@/components/ui/progressive-blur";
 import griddle from "@/assets/live-griddle.png";
 import salsas from "@/assets/salsas-bar.png";
 import toppings from "@/assets/toppings-trio.png";
 import aguas from "@/assets/aguas-frescas.png";
 import { Award, Flame, Sparkles, Users, ChefHat, Quote } from "lucide-react";
+
+// ─── Drop your video file in src/assets/ and update this path ───────────────
+// Example: import heroVideo from "@/assets/hero.mp4";
+// Then replace HERO_VIDEO below with: heroVideo
+const HERO_VIDEO = ""; // leave empty until you add the video
+// ─────────────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,32 +37,51 @@ function HomePage() {
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
+    if (HERO_VIDEO) return; // no slideshow when video is active
     const i = setInterval(() => setIdx((v) => (v + 1) % heroImages.length), 4500);
     return () => clearInterval(i);
   }, []);
 
+  const tickerText = tr("ticker");
+
   return (
     <div>
-      {/* HERO with rotating real-photo background (drop-in for video later) */}
+      {/* ── HERO ── */}
       <section className="relative h-screen min-h-[640px] overflow-hidden text-cream">
-        {heroImages.map((src, i) => (
-          <div
-            key={i}
-            className="absolute inset-0 transition-opacity duration-[1500ms]"
-            style={{
-              opacity: i === idx ? 1 : 0,
-              backgroundImage: `url(${src})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              transform: i === idx ? "scale(1.08)" : "scale(1)",
-              transition: "opacity 1.5s ease, transform 6s ease",
-            }}
-          />
-        ))}
-        <div className="absolute inset-0 bg-gradient-hero" />
-        <div className="absolute inset-0 bg-charcoal/40" />
 
-        {/* Floating taco emojis */}
+        {/* VIDEO background — shown when HERO_VIDEO is set */}
+        {HERO_VIDEO ? (
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="absolute inset-0 h-full w-full object-cover"
+            src={HERO_VIDEO}
+          />
+        ) : (
+          /* Rotating photo fallback until video is provided */
+          heroImages.map((src, i) => (
+            <div
+              key={i}
+              className="absolute inset-0"
+              style={{
+                opacity: i === idx ? 1 : 0,
+                backgroundImage: `url(${src})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                transform: i === idx ? "scale(1.08)" : "scale(1)",
+                transition: "opacity 1.5s ease, transform 6s ease",
+              }}
+            />
+          ))
+        )}
+
+        {/* Overlays */}
+        <div className="absolute inset-0 bg-gradient-hero" />
+        <div className="absolute inset-0 bg-charcoal/45" />
+
+        {/* Floating emojis */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <span className="absolute top-[20%] left-[8%] text-5xl animate-float" style={{ animationDelay: "0s" }}>🌮</span>
           <span className="absolute top-[60%] left-[85%] text-6xl animate-float" style={{ animationDelay: "1.2s" }}>🌶️</span>
@@ -62,6 +89,7 @@ function HomePage() {
           <span className="absolute top-[15%] right-[10%] text-5xl animate-float" style={{ animationDelay: "1.8s" }}>🥑</span>
         </div>
 
+        {/* Content */}
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4 max-w-5xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
@@ -94,29 +122,44 @@ function HomePage() {
             </Link>
           </motion.div>
 
-          {/* Slide indicators */}
-          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex gap-2">
-            {heroImages.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setIdx(i)}
-                className={`h-1.5 rounded-full transition-all ${i === idx ? "w-10 bg-gold" : "w-4 bg-cream/40"}`}
-                aria-label={`Slide ${i + 1}`}
-              />
-            ))}
-          </div>
+          {/* Slide indicators — only shown in photo fallback mode */}
+          {!HERO_VIDEO && (
+            <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex gap-2">
+              {heroImages.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setIdx(i)}
+                  className={`h-1.5 rounded-full transition-all ${i === idx ? "w-10 bg-gold" : "w-4 bg-cream/40"}`}
+                  aria-label={`Slide ${i + 1}`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* TICKER */}
-      <div className="bg-primary text-primary-foreground py-3 overflow-hidden border-y-4 border-gold">
-        <div className="flex animate-ticker whitespace-nowrap font-display text-2xl tracking-[0.3em]">
-          <span>{tr("ticker").repeat(4)}</span>
-          <span>{tr("ticker").repeat(4)}</span>
+      {/* ── TICKER (InfiniteSlider) ── */}
+      <div className="bg-primary text-primary-foreground py-3 border-y-4 border-gold overflow-hidden">
+        <div className="relative">
+          <InfiniteSlider duration={35} durationOnHover={70} gap={0}>
+            <span className="font-display text-2xl tracking-[0.3em] whitespace-nowrap pr-0">
+              {tickerText}
+            </span>
+          </InfiniteSlider>
+          <ProgressiveBlur
+            className="pointer-events-none absolute left-0 top-0 h-full w-16"
+            direction="left"
+            blurIntensity={0.6}
+          />
+          <ProgressiveBlur
+            className="pointer-events-none absolute right-0 top-0 h-full w-16"
+            direction="right"
+            blurIntensity={0.6}
+          />
         </div>
       </div>
 
-      {/* TRUST STRIP */}
+      {/* ── TRUST STRIP ── */}
       <section className="py-16 bg-cream">
         <div className="mx-auto max-w-7xl px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
           {[
@@ -142,7 +185,7 @@ function HomePage() {
         </div>
       </section>
 
-      {/* PACKAGES PREVIEW */}
+      {/* ── PACKAGES PREVIEW ── */}
       <section className="py-20 bg-gradient-to-b from-cream to-secondary">
         <div className="mx-auto max-w-7xl px-6">
           <div className="text-center mb-14">
@@ -158,7 +201,7 @@ function HomePage() {
         </div>
       </section>
 
-      {/* IMAGE COLLAGE */}
+      {/* ── IMAGE COLLAGE ── */}
       <section className="py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="grid md:grid-cols-12 gap-4 h-[640px]">
@@ -173,10 +216,10 @@ function HomePage() {
               <div className="absolute top-10 right-10 h-2 w-2 rounded-full bg-gold animate-sizzle" style={{ animationDelay: "0.3s" }} />
             </div>
             <div className="md:col-span-5 relative overflow-hidden rounded-3xl group">
-              <img src={salsas} alt="Fresh salsa bar with cucumber, onion, pico" className="absolute inset-0 h-full w-full object-cover hover-zoom" />
+              <img src={salsas} alt="Fresh salsa bar" className="absolute inset-0 h-full w-full object-cover hover-zoom" />
             </div>
             <div className="md:col-span-3 relative overflow-hidden rounded-3xl group">
-              <img src={toppings} alt="Fresh toppings: radishes, cilantro, potatoes" className="absolute inset-0 h-full w-full object-cover hover-zoom" />
+              <img src={toppings} alt="Fresh toppings" className="absolute inset-0 h-full w-full object-cover hover-zoom" />
             </div>
             <div className="md:col-span-2 relative overflow-hidden rounded-3xl bg-charcoal text-cream p-5 flex flex-col justify-between">
               <ChefHat className="h-8 w-8 text-gold" />
@@ -186,10 +229,10 @@ function HomePage() {
         </div>
       </section>
 
-      {/* TESTIMONIALS */}
+      {/* ── TESTIMONIALS ── */}
       <Testimonials />
 
-      {/* CTA */}
+      {/* ── BOTTOM CTA ── */}
       <section className="relative py-24 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary to-[oklch(0.32_0.15_25)]" />
         <div className="relative max-w-4xl mx-auto text-center px-6 text-cream">
