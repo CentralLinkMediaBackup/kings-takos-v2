@@ -11,10 +11,8 @@ import salsas from "@/assets/salsas-bar.png";
 import toppings from "@/assets/toppings-trio.png";
 import aguas from "@/assets/aguas-frescas.png";
 import { Award, Flame, Sparkles, Users, ChefHat, Quote } from "lucide-react";
-
-// ─── Drop your video file in src/assets/ and update this path ───────────────
-// Example: import heroVideo from "@/assets/hero.mp4";
-// Then replace HERO_VIDEO below with: heroVideo
+  import heroVideo from "@/assets/hero.mp4";                                                                              
+  const HERO_VIDEO = heroVideo;
 const HERO_VIDEO = ""; // leave empty until you add the video
 // ─────────────────────────────────────────────────────────────────────────────
 
